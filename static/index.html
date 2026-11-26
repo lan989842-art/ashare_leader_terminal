@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020"><title>A股短线龙头战法实盘系统</title>
+<style>
+:root{--bg:#080d19;--panel:#111a2b;--panel2:#172338;--line:#26354d;--txt:#e8eef8;--muted:#8fa2bd;--red:#ff5364;--green:#22c58b;--gold:#f4bd55;--blue:#69a7ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0b1221,#080d19 45%);color:var(--txt);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:76px}
+header{position:sticky;top:0;z-index:5;background:#0b1221ed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:14px 16px}
+.brand{display:flex;justify-content:space-between;align-items:center}.brand b{font-size:17px;letter-spacing:.4px}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+.status{font-size:11px;color:var(--gold);border:1px solid #68522d;border-radius:20px;padding:4px 8px}
+main{max-width:1100px;margin:auto;padding:14px}.hero{background:linear-gradient(135deg,#172945,#121b2c);border:1px solid #2a4264;border-radius:16px;padding:16px;margin-bottom:13px}
+.hero h1{font-size:19px;margin:0 0 5px}.hero p{color:var(--muted);margin:0;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0}
+.metric .label{color:var(--muted);font-size:11px}.metric .value{font-size:23px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}.red{color:var(--red)}.green{color:var(--green)}.gold{color:var(--gold)}
+.section{display:flex;align-items:center;justify-content:space-between;margin:19px 2px 9px}.section h2{font-size:15px;margin:0}.section small{color:var(--muted)}
+.tabs{display:flex;gap:7px;overflow:auto;padding:3px 0 10px;scrollbar-width:none}.tab{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:8px 13px;border-radius:20px}.tab.active{background:#1d3a60;color:#dcecff;border-color:#39699e}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #202d42}.row:last-child{border:0}.name{font-weight:650}.muted{color:var(--muted);font-size:11px}.pill{font-size:10px;padding:3px 7px;border-radius:10px;background:#26354b;color:#b7c9e2}
+.tablewrap{overflow:auto}.table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}.table th{text-align:left;color:var(--muted);font-weight:500;padding:9px 7px;border-bottom:1px solid var(--line)}.table td{padding:10px 7px;border-bottom:1px solid #1d2a3e}
+button{background:#1d3b61;color:#e9f3ff;border:1px solid #345a85;border-radius:10px;padding:8px 12px;font-size:12px}
+.note{border-left:3px solid var(--gold);padding:9px 11px;background:#1b1c20;color:#c6cfdb;border-radius:0 8px 8px 0;font-size:11px;margin-top:10px}
+.err{color:#ff9aa4;background:#351b27;border:1px solid #713747;padding:10px;border-radius:10px;font-size:12px}.empty{color:var(--muted);padding:18px;text-align:center}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:8;display:flex;justify-content:space-around;background:#0b1221f5;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{border:0;background:transparent;color:var(--muted);padding:5px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px}nav button.active{color:#8fc0ff}nav span{font-size:18px}
+.hide{display:none}.source{font-size:10px;color:var(--muted);margin-top:9px}.wide{grid-column:1/-1}
+@media(min-width:720px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.layout{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}.wide{grid-column:auto}.hero h1{font-size:23px}}
+</style></head>
+<body>
+<header><div class="brand"><div><b>⚡ A股短线作战终端</b><div class="sub">LEADER STRATEGY · LIVE DATA</div></div><div class="status" id="connection">正在检测数据源</div></div></header>
+<main>
+<div class="hero"><h1>龙头战法 · 题材周期 · 梯队识别</h1><p>沪深主板优先｜短线周期 1–3 天｜真实数据优先，缺失不造数</p></div>
+<div class="tabs" id="tabs">
+<button class="tab active" data-page="market">市场总览</button><button class="tab" data-page="theme">题材方向</button><button class="tab" data-page="ladder">涨停梯队</button><button class="tab" data-page="method">龙头逻辑</button>
+</div>
+<section id="page-market">
+<div class="section"><h2>今日市场情绪</h2><button onclick="refreshAll()">刷新数据</button></div>
+<div class="grid" id="metrics"><div class="card empty wide">正在连接行情源…</div></div>
+<div class="section"><h2>市场周期判断</h2><small id="updated">等待数据</small></div>
+<div class="card"><div class="name gold" id="phase">等待真实数据</div><div class="muted" id="phase-note">市场周期仅在数据充分时判断</div><div class="source" id="market-source"></div></div>
+<div class="section"><h2>涨停股实时列表</h2><small id="zt-count">—</small></div><div class="card tablewrap" id="zt-table"><div class="empty">等待涨停池数据</div></div>
+<div class="note">注意：当前版本先接通公开行情和涨跌停池。涨停名单不等于完整连板梯队；连续板高度、炸板率、晋级率需进一步逐日历史核验后才会显示，绝不根据名称或单日涨停猜测。</div>
+</section>
+<section id="page-theme" class="hide">
+<div class="section"><h2>题材方向</h2><small>公开板块接口</small></div><div class="card" id="boards"><div class="empty">正在获取板块数据…</div></div>
+<div class="note">当前题材页展示数据源返回的行业/概念板块。真正的主线、支线、退潮判断需要结合板块成分股联动、涨停扩散和持续性，当前缺失的字段不会用猜测填充。</div>
+</section>
+<section id="page-ladder" class="hide">
+<div class="section"><h2>当日涨停梯队原始数据</h2><small>按数据源字段展示</small></div><div class="card tablewrap" id="ladder"><div class="empty">等待涨停池</div></div>
+<div class="section"><h2>跌停监控</h2></div><div class="card tablewrap" id="dt-table"><div class="empty">等待跌停池</div></div>
+</section>
+<section id="page-method" class="hide">
+<div class="section"><h2>龙头战法分析框架</h2><small>规则透明 · 不把推断当事实</small></div>
+<div class="card">
+<div class="row"><div><div class="name">市场空间龙头</div><div class="muted">以真实连续涨停交易日计算高度，需历史涨停池交叉验证</div></div><span class="pill">待完善</span></div>
+<div class="row"><div><div class="name">题材核心 / 中军</div><div class="muted">需结合板块成分、成交额、板块带动与业务关联</div></div><span class="pill">待完善</span></div>
+<div class="row"><div><div class="name">补涨龙 / 低位首板</div><div class="muted">需核实主营业务、催化真实性及板块扩散</div></div><span class="pill">待完善</span></div>
+<div class="row"><div><div class="name">新周期节点</div><div class="muted">监测旧周期退潮、低位新题材扩散和首板质量</div></div><span class="pill">待完善</span></div>
+</div>
+<div class="note">本版不输出未经验证的龙头标签和80分以上推荐。后续需增加逐日历史数据、板块成分映射和回测验证，才启用自动龙头评分与新节点推荐。</div>
+</section>
+<div class="source">数据来源与时间以各模块标注为准。公开接口可能限流、延迟或中断；不构成投资建议。</div>
+</main>
+<nav><button class="active" data-page="market"><span>◫</span>市场</button><button data-page="theme"><span>▦</span>题材</button><button data-page="ladder"><span>⇅</span>梯队</button><button data-page="method"><span>♜</span>战法</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+function fmt(v,d=2){return v===null||v===undefined||v===""?"—":Number(v).toLocaleString("zh-CN",{maximumFractionDigits:d})}
+function pct(v){if(v===null||v===undefined)return "—";return `<span class="${Number(v)>=0?'red':'green'}">${fmt(v)}%</span>`}
+async function api(path){const r=await fetch(path,{cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.detail?.message||j.detail?.error||"接口请求失败");return j}
+function showError(id,msg){$(id).innerHTML=`<div class="err">${msg}。系统没有使用模拟数据。</div>`}
+function table(items,cols){if(!items||!items.length)return '<div class="empty">数据源暂无记录或接口暂不可用</div>';return `<table class="table"><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>${items.slice(0,100).map(x=>`<tr>${cols.map(c=>`<td>${c[0]==="涨跌幅"?pct(x[c[0]]):fmtOrText(x[c[0]])}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
+function fmtOrText(v){return v===null||v===undefined||v===""?"—":typeof v==="number"?fmt(v):String(v)}
+async function loadMarket(){
+ try{
+ const d=await api("/api/overview");
+ $("connection").textContent="行情接口已连接";$("connection").style.color="#22c58b";
+ $("metrics").innerHTML=[
+ ["扫描股票",d.market_count+"只"],["上涨家数",d.up+"家"],["下跌家数",d.down+"家"],["涨停家数",d.limit_up+"家"],["跌停家数",d.limit_down+"家"]
+ ].map(x=>`<div class="card metric"><div class="label">${x[0]}</div><div class="value">${x[1]}</div></div>`).join("");
+ $("phase").textContent=d.phase;$("phase-note").textContent=d.phase_note;$("updated").textContent="更新 "+new Date(d.updated_at).toLocaleTimeString();
+ $("market-source").textContent="来源："+d.source;
+ }catch(e){$("connection").textContent="行情接口异常";$("connection").style.color="#ff7b88";showError("metrics",e.message);$("phase").textContent="暂无有效数据";$("phase-note").textContent="接口异常时不输出市场周期判断"}
+}
+async function loadPools(){
+ try{const d=await api("/api/pools");const z=d.data.zt||[],dt=d.data.dt||[];
+ $("zt-count").textContent=z.length+"只";
+ $("zt-table").innerHTML=table(z,[["代码","代码"],["名称","名称"],["涨跌幅","涨幅"],["成交额","成交额"],["换手率","换手率"],["连板数","连板"]]);
+ $("ladder").innerHTML=table(z,[["代码","代码"],["名称","名称"],["涨跌幅","涨幅"],["连板数","连板高度"],["首次涨停时间","首次涨停"],["所属行业","所属行业"],["涨停原因类别","涨停原因"]]);
+ $("dt-table").innerHTML=table(dt,[["代码","代码"],["名称","名称"],["涨跌幅","跌幅"],["成交额","成交额"]]);
+ }catch(e){showError("zt-table",e.message);showError("ladder",e.message);showError("dt-table",e.message)}
+}
+async function loadBoards(){
+ try{const d=await api("/api/boards"),x=d.data;let arr=[];
+ for(const [kind,label] of [["industry","行业板块"],["concept","概念板块"]]){(x[kind]||[]).slice(0,20).forEach(v=>arr.push({kind:label,...v}))}
+ $("boards").innerHTML=arr.length?table(arr,[["kind","类别"],["板块名称","板块名称"],["涨跌幅","涨幅"],["总市值","总市值"],["换手率","换手率"]]):'<div class="empty">板块数据暂无可用结果</div>';
+ }catch(e){showError("boards",e.message)}
+}
+async function refreshAll(){await Promise.all([loadMarket(),loadPools(),loadBoards()])}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>{const p=b.dataset.page;document.querySelectorAll("main section").forEach(s=>s.classList.add("hide"));$("page-"+p).classList.remove("hide");document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===p))}));
+refreshAll();setInterval(loadMarket,60000);setInterval(loadPools,90000);
+</script></body></html>
